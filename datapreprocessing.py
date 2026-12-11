@@ -13,7 +13,8 @@ datapreprocessing.py — 把 rawdata_*.csv 整理成 trainingdata.csv，並比�
     rawdata_0.csv  rawdata_1.csv  rawdata_2.csv            （一個人錄）
     rawdata1_0.csv rawdata2_0.csv rawdata3_1.csv ...       （多人錄：rawdata<人>_<類別>.csv，全部一起訓練）
     每列 = [時間(毫秒), ax, ay, az, gx, gy, gz]
-    底線後的數字 = 類別：0 = 螢幕朝下，1 = 螢幕朝上，2 = 其他（翻到一半、直立、甩動）
+    底線後的數字 = 類別：0 = 螢幕朝下，1 = 螢幕朝上，2 = 其他（翻到一半、直立、明顯傾斜）
+    （0、1 包含靜止，以及拿著走動、輕微晃動但螢幕仍朝下/朝上）
 
 輸出：
     trainingdata.csv          訓練用（每列 60 個數值 + 1 個 label，和老師範例格式相同）
