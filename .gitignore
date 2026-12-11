@@ -1,0 +1,23 @@
+# 每台電腦自己的 IoTtalk 裝置 ID：上傳的話大家會變成同一個裝置
+device_id.txt
+
+# Python 環境與快取
+.venv/
+__pycache__/
+*.pyc
+
+# 由 datapreprocessing.py 產生，可重新產生
+trainingdata.csv
+testdata.csv
+preprocess_method.json
+preprocessing_comparison.csv
+
+# 模擬資料（python simulate_data.py 產生）
+sim/
+
+# 沒帶類別編號時寫入的檔案，前處理不會讀
+rawdata.csv
+
+# 編輯器
+.vscode/
+.idea/
