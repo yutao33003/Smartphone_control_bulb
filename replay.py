@@ -9,6 +9,7 @@ replay.py — 不連 IoTtalk，把 CSV 依時間順序「假裝即時」餵給 S
 CSV 格式：[時間(毫秒), 6 個值] 或 [時間(毫秒), 6 個值, 正確答案(0/1/2)]
 """
 import argparse
+import os
 
 import SA
 
@@ -21,7 +22,10 @@ def main():
     ap.add_argument('--conf', type=float, default=SA.CONF_THRESHOLD, help='信心門檻')
     args = ap.parse_args()
 
-    det = SA.RealtimeFlip(args.model, k_confirm=args.k, conf_threshold=args.conf)
+    import datapreprocessing as dp
+    person = dp.person_of(args.csv)     # rawdata 檔：依錄的人判斷手機方向；其他檔（如 scenario.csv）視為朝上 = 正
+    sign = 1 if person is None else dp.acc_sign_of_person(os.path.dirname(args.csv) or '.', person)
+    det = SA.RealtimeFlip(args.model, k_confirm=args.k, conf_threshold=args.conf, acc_sign=sign)
     print(f'前處理方法 {det.cfg["method"]}，K={args.k}，信心門檻={args.conf}\n')
 
     rows = [line.strip().split(',') for line in open(args.csv, encoding='utf-8') if line.strip()]
