@@ -79,7 +79,7 @@ MODEL_FILE = 'svm_model.joblib'
 PREDICT_EVERY_SEC = 0.3   # 每隔多久預測一次（老師範例是 1.2 秒才一次）
 K_CONFIRM = 2             # 連續幾次判斷相同才切換燈（越大越不會誤觸發，但反應越慢）
 CONF_THRESHOLD = 0.60     # 模型信心低於這個值 → 當作「其他」，不動作
-UP_SIGN = +1              # 只給測試模式用：螢幕朝上時 az 為正(+9.8) → +1；為負 → -1
+UP_SIGN = -1            # 只給測試模式用：螢幕朝上時 az 為正(+9.8) → +1；為負 → -1
 
 
 def _detect_mode():
