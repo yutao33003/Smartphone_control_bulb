@@ -318,6 +318,41 @@ def find_raw_files(folder):
     return files
 
 
+def person_of(path):
+    """rawdata2_1.csv → '2'；rawdata_1.csv → ''（不是 rawdata 檔回傳 None）。"""
+    m = re.match(r'rawdata([A-Za-z0-9]*)_(\d+)\.csv$', os.path.basename(path))
+    return m.group(1) if m else None
+
+
+def acc_sign_of_person(folder, person):
+    """
+    判斷某位組員手機的加速度正負號：+1 = 螢幕朝上時 az 為正（一般 Android），-1 = 為負（例如部分 iPhone）。
+
+    為什麼要做？不同手機回報的加速度正負號可能相反。三個人的資料直接合併的話，
+    模型會同時看到「朝上 az = +9.8」和「朝上 az = -9.8」，就分不出朝上朝下。
+    所以訓練前把每個人的加速度統一成「朝上 = 正」。
+
+    做法：看這個人「朝上」(類別 1) 檔的 az 中位數；沒有朝上檔就看「朝下」(類別 0) 檔，反過來判斷。
+    """
+    for label, expect in ((1, 1), (0, -1)):
+        p = os.path.join(folder, f'rawdata{person}_{label}.csv')
+        if os.path.exists(p):
+            df, _ = load_raw(p)
+            if len(df):
+                return 1 if np.median(df['az']) * expect > 0 else -1
+    return 1
+
+
+def load_raw_normalized(path, folder=None):
+    """讀 rawdata 檔，並把加速度統一成「螢幕朝上 = az 為正」。回傳 (df, n_bad, sign)。"""
+    df, n_bad = load_raw(path)
+    person = person_of(path)
+    sign = 1 if person is None else acc_sign_of_person(folder or os.path.dirname(path) or '.', person)
+    if sign < 0:
+        df[['ax', 'ay', 'az']] *= -1
+    return df, n_bad, sign
+
+
 def build_dataset(folder, cfg, verbose=False):
     """
     用某個方法處理所有 rawdata 檔。
@@ -333,7 +368,7 @@ def build_dataset(folder, cfg, verbose=False):
     Xtr, ytr, Xte, yte, report = [], [], [], [], []
     test_seconds = 0.0
     for path, label in find_raw_files(folder):
-        df, n_bad = load_raw(path)
+        df, n_bad, _ = load_raw_normalized(path, folder)
         st = dict(file=os.path.basename(path), label=label, raw=len(df) + n_bad, bad=n_bad,
                   sessions=0, dup=0, trim=0, spike=0, train=0, test=0, dropped=0)
         for seg in split_sessions(df):
@@ -416,6 +451,10 @@ def main():
     missing = [LABELS[k] for k in LABELS if k not in {l for _, l in files}]
     if missing:
         print(f'⚠ 缺少類別：{missing}（模型將學不會這些類別）')
+    persons = sorted({person_of(p) for p, _ in files})
+    flipped = [f'rawdata{q}_*' for q in persons if acc_sign_of_person(args.dir, q) < 0]
+    if flipped:
+        print(f'手機方向統一：{", ".join(flipped)} 朝上時 az 為負，加速度已乘 -1（統一成朝上 = 正）')
 
     # ---- 方法比較 ----
     method = args.method.upper()

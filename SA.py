@@ -79,7 +79,8 @@ MODEL_FILE = 'svm_model.joblib'
 PREDICT_EVERY_SEC = 0.3   # 每隔多久預測一次（老師範例是 1.2 秒才一次）
 K_CONFIRM = 2             # 連續幾次判斷相同才切換燈（越大越不會誤觸發，但反應越慢）
 CONF_THRESHOLD = 0.60     # 模型信心低於這個值 → 當作「其他」，不動作
-UP_SIGN = -1            # 只給測試模式用：螢幕朝上時 az 為正(+9.8) → +1；為負 → -1
+UP_SIGN = -1            # 這台電腦用的手機：螢幕朝上時 az 為正(+9.8) → +1；為負(-9.8) → -1
+                        # 測試模式和預測模式都會用（預測時把加速度轉成和訓練資料相同的方向）
 
 
 def _detect_mode():
@@ -198,7 +199,7 @@ class RealtimeFlip:
     """
 
     def __init__(self, model_path=MODEL_FILE, k_confirm=K_CONFIRM,
-                 conf_threshold=CONF_THRESHOLD, predict_every=PREDICT_EVERY_SEC):
+                 conf_threshold=CONF_THRESHOLD, predict_every=PREDICT_EVERY_SEC, acc_sign=UP_SIGN):
         import joblib
         import datapreprocessing as dp
         self.dp = dp
@@ -207,6 +208,9 @@ class RealtimeFlip:
         self.cfg = bundle['preprocess']
         if abs(bundle['window_sec'] - dp.WINDOW_SEC) > 1e-9:
             print(f'⚠ 模型訓練時視窗 {bundle["window_sec"]} 秒，現在是 {dp.WINDOW_SEC} 秒，請重新訓練')
+        # 新模型的訓練資料已統一成「朝上 = az 為正」，這支手機若相反就把加速度乘 -1；
+        # 舊模型（沒有這個標記）是用原始方向訓練的，不轉換
+        self.acc_flip = bundle.get('acc_up_positive', False) and acc_sign < 0
         self.k, self.conf_th, self.every = k_confirm, conf_threshold, predict_every
         self.buf_t, self.buf_x = [], []
         self.history = []
@@ -228,6 +232,8 @@ class RealtimeFlip:
         None（這次沒預測）或 dict(label, conf, light, changed, reason)
         """
         t = time.time() if t is None else t
+        if self.acc_flip:
+            vals = [-vals[0], -vals[1], -vals[2]] + list(vals[3:6])
         with self.lock:
             self.buf_t.append(t)
             self.buf_x.append(vals)

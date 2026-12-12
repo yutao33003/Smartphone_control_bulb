@@ -140,7 +140,8 @@ def main():
     yall = np.concatenate([ytr, yte]) if len(yte) else ytr
     final = fit_model(Xall, yall, verbose=False)
     joblib.dump({'model': final, 'preprocess': method_cfg, 'labels': dp.LABELS,
-                 'window_sec': dp.WINDOW_SEC, 'target_points': dp.TARGET_POINTS},
+                 'window_sec': dp.WINDOW_SEC, 'target_points': dp.TARGET_POINTS,
+                 'acc_up_positive': True},     # 訓練資料已統一成「螢幕朝上 = az 為正」
                 path(MODEL_FILE))
     print(f'✓ 模型已存到 {path(MODEL_FILE)}；執行 python DAI.py Inference 上線')
 
